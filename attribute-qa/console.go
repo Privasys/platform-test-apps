@@ -26,7 +26,6 @@ import (
 type console struct {
 	env       *Env
 	admin     *IdPAdmin
-	apiBase   string
 	issuer    string
 	accountID string
 
@@ -119,7 +118,6 @@ func runServe(args []string) error {
 	c := &console{
 		env:       env,
 		admin:     NewIdPAdmin(common.issuer, common.idpAdminToken),
-		apiBase:   common.endpoint,
 		issuer:    common.issuer,
 		accountID: accountID,
 	}
@@ -165,10 +163,9 @@ func (c *console) handleIndex(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	indexTmpl.Execute(w, map[string]any{
-		"Rows":    rows,
-		"APIBase": c.apiBase,
-		"Issuer":  c.issuer,
-		"Last":    last,
+		"Rows":   rows,
+		"Issuer": c.issuer,
+		"Last":   last,
 	})
 }
 
@@ -366,6 +363,7 @@ async function start(e) {
   const gate = document.getElementById('gate');
   gate.classList.add('on');
   gate.scrollIntoView({behavior: 'smooth', block: 'center'});
+  let frame = null;
   try {
     // A relying party whitelisted for exactly this selection. The whitelist is
     // both the ceiling AND, for a request-only key, a form of naming — so a
@@ -378,11 +376,11 @@ async function start(e) {
     if (!cres.ok) throw new Error(await cres.text());
     const clientId = (await cres.json()).client_id;
 
-    const frame = new Privasys.AuthFrame({
-      apiBase: {{.APIBase}},
+    // One AuthFrame per attempt: each selection may be its own client, and
+    // the page reloads on success; a failed attempt destroys its frame below.
+    frame = new Privasys.AuthFrame({
       authOrigin: {{.Issuer}},
       appName: 'Attribute QA',
-      rpId: 'privasys.id',
       clientId: clientId,
       scope: document.getElementById('scope').value.trim().split(/\s+/),
       attributes: asked,
@@ -395,10 +393,10 @@ async function start(e) {
     // falling back to the full ceremony), and a narrowed one reuses the
     // session. The old clearSession()+signIn() workaround dates from when
     // connect() restored a stale session regardless of what was asked.
-    // NB the session store is keyed by rpId (shared privasys.id), so in
-    // fresh-per-selection mode a narrowed selection reuses the PREVIOUS
-    // client's session — use the stable relying party to QA step-up.
-    const out = await frame.connect();
+    // NB the session store is keyed by client, so in fresh-per-selection mode
+    // every selection starts without a session: use the stable relying party
+    // to QA step-up and narrowing.
+    const session = await frame.connect();
     const res = await fetch('/report', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
@@ -406,8 +404,8 @@ async function start(e) {
         // Self-asserted attributes ride the access token; government-backed
         // ones arrive as disclosures carrying the enclave-signed VC. A QA tool
         // has to look in both or it reports half the model missing.
-        access_token: out.accessToken || '',
-        disclosures: (out.result && out.result.disclosures) || []
+        access_token: session.token || '',
+        disclosures: session.disclosures || []
       })
     });
     if (!res.ok) { msg.textContent = 'Report failed: ' + await res.text(); return false; }
@@ -416,6 +414,7 @@ async function start(e) {
     msg.textContent = 'Failed: ' + (err && err.message ? err.message : err);
     document.getElementById('go').disabled = false;
     gate.classList.remove('on');
+    if (frame) frame.destroy();
   }
   return false;
 }
