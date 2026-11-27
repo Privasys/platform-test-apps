@@ -348,7 +348,7 @@ Government-backed keys need a wallet holding a real document.</p>
 <!-- The ceremony is run by the SAME hosted bundle an adopter site loads, so
      the QR, the relay and the consent screen are the real ones rather than a
      QA imitation. -->
-<script src="{{.Issuer}}/auth/privasys-auth-client.iife.js"></script>
+<script src="{{.Issuer}}/auth/v1/privasys-auth-client.iife.js"></script>
 <script>
 async function start(e) {
   e.preventDefault();
