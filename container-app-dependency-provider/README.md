@@ -7,7 +7,7 @@ boots ready and exposes a stand-in `/infer` endpoint.
 It is paired with [`container-app-dependency-consumer`](../container-app-dependency-consumer)
 (app A), which depends on this app and will only call `/infer` after verifying,
 over RA-TLS, that this exact enclave identity is in its pinned attested-dependency
-set (certificate extension OID `1.3.6.1.4.1.65230.6.1`).
+set (certificate extension OID `1.3.6.1.4.1.65230.7.1`).
 
 ## Endpoints
 

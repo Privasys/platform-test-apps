@@ -7,7 +7,7 @@
 // identity is in its pinned attested-dependency set.
 //
 // The platform terminates RA-TLS in front of the container and stamps this app's
-// identity (measurement + OID 3.6 app-id + OID 3.2 code hash + OID 65230.6.1
+// identity (measurement + OID 4.1 app-id + OID 4.2 code hash + OID 65230.7.1
 // dependency set) into the served certificate. The container itself serves plain
 // HTTP on the injected $PORT.
 package main
