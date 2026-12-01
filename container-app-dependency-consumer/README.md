@@ -21,7 +21,7 @@ to a dependency enclave.
 ## The pinned set
 
 The platform seals this app's attested-dependency set into its own certificate
-(OID `1.3.6.1.4.1.65230.6.1`) and injects it as `PRIVASYS_ATTESTED_DEPENDENCIES`
+(OID `1.3.6.1.4.1.65230.7.1`) and injects it as `PRIVASYS_ATTESTED_DEPENDENCIES`
 (JSON). The app cannot write the set itself; the app owner updates it out-of-band:
 
 ```sh
@@ -34,7 +34,7 @@ where `deps.json` pins the provider by measurement + required OIDs:
 { "entries": [ {
   "app_id": "<provider app-id>",
   "measurements": [ { "tdx": { "mrtd": "<hex>", "rtmr1": "<hex>", "rtmr2": "<hex>" } } ],
-  "required_oids": [ { "OID": "1.3.6.1.4.1.65230.3.2", "ExpectedValue": "<base64 code hash>" } ]
+  "required_oids": [ { "OID": "1.3.6.1.4.1.65230.4.2", "ExpectedValue": "<base64 code hash>" } ]
 } ] }
 ```
 

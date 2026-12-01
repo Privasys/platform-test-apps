@@ -17,7 +17,7 @@ import (
 
 // EnvPinnedDependencies is the env var the platform injects with this app's
 // pinned attested-dependency set (the same set the runtime seals into OID
-// 65230.6.1). It is a JSON dependency set: {"entries":[...]} or a bare [...].
+// 65230.7.1). It is a JSON dependency set: {"entries":[...]} or a bare [...].
 const EnvPinnedDependencies = "PRIVASYS_ATTESTED_DEPENDENCIES"
 
 // LoadPinnedSet reads the pinned dependency set from EnvPinnedDependencies. An
@@ -47,7 +47,7 @@ func ParsePinnedSet(raw string) (ratls.DependencySet, error) {
 // VerifyPeer enforces, fail-closed, that peerCert belongs to a pinned dependency.
 // It parses the certificate's RA-TLS extensions and delegates to the SDK's
 // VerifyPeerIsDependency, which selects the pinned entry by the peer's app-id
-// (OID 65230.3.6) and requires a measurement + required-OID match. Returns nil
+// (OID 65230.4.1) and requires a measurement + required-OID match. Returns nil
 // only when the peer is a declared, matching dependency.
 func VerifyPeer(peerCert *x509.Certificate, tee ratls.TeeType, set ratls.DependencySet) error {
 	info := ratls.InspectCertificate(peerCert)

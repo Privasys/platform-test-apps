@@ -84,11 +84,17 @@ func mrtdBytes(b byte) []byte {
 }
 
 // pinnedSet is the consumer's pinned attested-dependency set: it depends on the
-// provider app-id, pinned to a specific MRTD and code hash.
+// provider app-id, pinned to a specific MRTD and code hash. A set names the
+// app id as the hex of the OID 4.1 bytes, as the SDK reads it off the peer.
+// zeroRTMR is a 48-byte zero register in hex.
+var zeroRTMR = hex.EncodeToString(make([]byte, 48))
+
 func pinnedSet(mrtd []byte, appID, codeHash string) ratls.DependencySet {
 	return ratls.DependencySet{Entries: []ratls.DependencyEntry{{
-		AppID:        appID,
-		Measurements: []ratls.DepMeasurement{{TDX: &ratls.DepTdxMeasurement{MRTD: hex.EncodeToString(mrtd), RTMR1: "", RTMR2: ""}}},
+		AppID: hex.EncodeToString([]byte(appID)),
+		// The SDK pins a TDX build by MRTD, RTMR1 and RTMR2; the fake
+		// quote leaves both RTMRs zero.
+		Measurements: []ratls.DepMeasurement{{TDX: &ratls.DepTdxMeasurement{MRTD: hex.EncodeToString(mrtd), RTMR1: zeroRTMR, RTMR2: zeroRTMR}}},
 		RequiredOids: []ratls.ExpectedOid{{OID: ratls.OidWorkloadCodeHash, ExpectedValue: []byte(codeHash)}},
 	}}}
 }

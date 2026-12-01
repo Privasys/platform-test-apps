@@ -16,7 +16,7 @@ dependency fail-closed over RA-TLS:
   the dependency (stands in for e.g. a Confidential AI enclave).
 - [`container-app-dependency-consumer`](container-app-dependency-consumer) — app A,
   depends on B; verifies B's enclave identity is in its pinned attested-dependency
-  set (certificate OID `1.3.6.1.4.1.65230.6.1`) before sending any data.
+  set (certificate OID `1.3.6.1.4.1.65230.7.1`) before sending any data.
 
 The consumer's [`depcheck/e2e_test.go`](container-app-dependency-consumer/depcheck/e2e_test.go)
 runs the enforcement end-to-end against a real X.509 certificate (`go test ./depcheck/`).

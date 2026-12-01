@@ -4,7 +4,7 @@
 // (app B). When asked, it opens an RA-TLS connection to the provider and — before
 // sending any application data — enforces, fail-closed, that the provider's
 // enclave identity is in this app's pinned attested-dependency set (the same set
-// the runtime seals into certificate extension OID 1.3.6.1.4.1.65230.6.1). Only
+// the runtime seals into certificate extension OID 1.3.6.1.4.1.65230.7.1). Only
 // then does it call the provider's /infer endpoint.
 //
 // Two independent checks run on the peer:
@@ -15,7 +15,6 @@
 package main
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -80,28 +79,22 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	enforceEgress := len(pinned.Entries) > 0
 
-	// Fresh challenge nonce so the provider mints a session-bound quote.
-	nonce := make([]byte, 32)
-	if _, err := rand.Read(nonce); err != nil {
-		writeJSON(w, 500, map[string]any{"error": "nonce"})
-		return
-	}
-	opts := &ratls.Options{
-		ServerName: host,
-		Challenge:  nonce,
-	}
-	// Ingress mutual RA-TLS: present this container's attested client identity so
-	// a provider that pins allowed-callers can verify us. The measured manager
-	// mints the cert bound to this session's channel binder. Skipped only if the
-	// manager URL is not injected (then the provider must not require a caller).
+	// Challenge mode (the default): the provider's evidence is requested after
+	// the handshake and bound to this connection's exporter value.
+	opts := &ratls.Options{ServerName: host}
+	// Ingress mutual RA-TLS v2: the manager makes the connection with this
+	// container's identity, quoted for it, so a provider that pins
+	// allowed-callers can verify us; the container never holds the key (the
+	// old flow only on a host before Enclave OS Virtual tdx-v0.2.157). Without
+	// the manager URL the dial is server-auth only (then the provider must not
+	// require a caller).
+	var client *ratls.Client
 	if mgrURL := os.Getenv("PRIVASYS_MANAGER_URL"); mgrURL != "" {
-		if _, getCert, cerr := ratls.EgressClientCert(mgrURL, os.Getenv("PRIVASYS_CONTAINER_TOKEN")); cerr == nil {
-			opts.GetClientCertificate = getCert
-		} else {
-			log.Printf("egress client identity unavailable: %v", cerr)
-		}
+		id := ratls.NewEgressIdentity(mgrURL, os.Getenv("PRIVASYS_CONTAINER_TOKEN"))
+		client, err = id.ConnectCompat(host, portNum, opts)
+	} else {
+		client, err = ratls.Connect(host, portNum, opts)
 	}
-	client, err := ratls.Connect(host, portNum, opts)
 	if err != nil {
 		writeJSON(w, 502, map[string]any{"error": "connect provider: " + err.Error()})
 		return
@@ -116,15 +109,12 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 	leaf := certs[0]
 
 	if enforceEgress {
-		// (1) Ordinary RA-TLS verification: challenge-bound quote + report-data,
-		// plus the attestation server(s) confirm the raw quote. Fails closed on a
-		// relayed or co-located quote that cannot commit to this TLS session.
-		policy := &ratls.VerificationPolicy{
-			TEE:        ratls.TeeTypeTDX,
-			ReportData: ratls.ReportDataChallengeResponse,
-			Nonce:      nonce,
-		}
-		if _, err := ratls.VerifyRaTlsCertBound(leaf, policy, client.ChannelBinder()); err != nil {
+		// (1) Ordinary RA-TLS v2 verification: the evidence obtained after the
+		// handshake must commit to the leaf key and this connection, and the
+		// attestation server(s) confirm the raw quote. Fails closed on a relayed
+		// or co-located quote that cannot commit to this TLS session.
+		policy := &ratls.VerificationPolicy{TEE: ratls.TeeTypeTDX}
+		if _, err := client.VerifyCertificate(policy); err != nil {
 			writeJSON(w, 502, map[string]any{"error": "provider attestation failed: " + err.Error()})
 			return
 		}
