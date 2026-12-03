@@ -12,7 +12,81 @@
                         "description": "The prompt to process."
                     }
                 },
-                "required": ["prompt"]
+                "required": [
+                    "prompt"
+                ]
+            }
+        },
+        {
+            "name": "configure",
+            "description": "Runtime release check.",
+            "endpoint": "/configure",
+            "role": "config",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "check_me",
+            "description": "Runtime release check.",
+            "endpoint": "/check/me",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            },
+            "x-privasys": {
+                "auth": "authenticated"
+            }
+        },
+        {
+            "name": "check_owner",
+            "description": "Runtime release check.",
+            "endpoint": "/check/owner",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            },
+            "x-privasys": {
+                "auth": "owner"
+            }
+        },
+        {
+            "name": "check_ws_me",
+            "description": "Runtime release check.",
+            "endpoint": "/check/ws-me",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            },
+            "x-privasys": {
+                "auth": "authenticated"
+            }
+        },
+        {
+            "name": "check_ws_owner",
+            "description": "Runtime release check.",
+            "endpoint": "/check/ws-owner",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            },
+            "x-privasys": {
+                "auth": "owner"
+            }
+        },
+        {
+            "name": "check_paid",
+            "description": "Runtime release check.",
+            "endpoint": "/check/paid",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            },
+            "x-privasys": {
+                "price": {
+                    "credits": 1
+                }
             }
         }
     ]
