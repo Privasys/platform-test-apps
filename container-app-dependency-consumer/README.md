@@ -10,12 +10,18 @@ to a dependency enclave.
 `POST /ask {"prompt": "..."}`:
 
 1. Open an RA-TLS connection to the provider (`PROVIDER_URL`), challenge-bound.
-2. **Verify** the provider two ways, both fail-closed:
-   - ordinary RA-TLS (challenge-bound quote + report-data), so the certificate is
-     a genuine, freshly-attested enclave bound to this session; and
+2. **Check** the provider two ways, both fail-closed:
+   - RA-TLS binding (challenge-bound quote + report-data): the certificate's key
+     and this session are what the quote commits to; and
    - the **dependency pin** ([`depcheck`](depcheck/depcheck.go)): the provider must
-     match the identity this app has pinned for its app-id. A genuine-but-undeclared
-     enclave is refused.
+     match the identity this app has pinned for its app-id. An undeclared enclave
+     is refused.
+
+   **This fixture is not a verifying client.** No attestation server confirms the
+   provider's quote, so it does not establish genuine TDX hardware, and `/ask`
+   answers `"quote_confirmed": false`. A real client must have the Privasys
+   attestation server, plus any others it adds, confirm every quote, and refuse
+   when one fails or is missing. Do not copy this policy.
 3. Only then forward the prompt to the provider's `/infer`.
 
 ## The pinned set

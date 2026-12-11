@@ -7,11 +7,18 @@
 // the runtime seals into certificate extension OID 1.3.6.1.4.1.65230.7.1). Only
 // then does it call the provider's /infer endpoint.
 //
-// Two independent checks run on the peer:
-//  1. Ordinary RA-TLS verification (challenge-bound quote + report-data), so the
-//     certificate is a genuine, freshly-attested enclave bound to this session.
+// Two checks run on the peer:
+//  1. RA-TLS binding (challenge-bound quote + report-data): the certificate's
+//     key and this session are what the quote commits to.
 //  2. The dependency pin (depcheck): the peer must match the identity pinned for
-//     its app-id. A genuine-but-undeclared enclave is refused.
+//     its app-id. An undeclared enclave is refused.
+//
+// NOT A VERIFYING CLIENT. No attestation server confirms the quote, so nothing
+// here establishes that it came from genuine TDX hardware, and the pin compares
+// values taken from an unconfirmed quote. A real client must have the Privasys
+// attestation server (and any others the caller adds) confirm every quote, and
+// refuse when one fails or is missing. This fixture only exercises the
+// dependency plumbing; do not copy its policy.
 package main
 
 import (
@@ -109,10 +116,12 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 	leaf := certs[0]
 
 	if enforceEgress {
-		// (1) Ordinary RA-TLS v2 verification: the evidence obtained after the
-		// handshake must commit to the leaf key and this connection, and the
-		// attestation server(s) confirm the raw quote. Fails closed on a relayed
-		// or co-located quote that cannot commit to this TLS session.
+		// (1) RA-TLS v2 binding only: the evidence obtained after the handshake
+		// must commit to the leaf key and this connection. Fails closed on a
+		// relayed or co-located quote that cannot commit to this TLS session.
+		// No QuoteVerification is set, so NO attestation server confirms the
+		// quote: this test fixture is not a verifying client (see the file
+		// comment) and reports quote_confirmed: false.
 		policy := &ratls.VerificationPolicy{TEE: ratls.TeeTypeTDX}
 		if _, err := client.VerifyCertificate(policy); err != nil {
 			writeJSON(w, 502, map[string]any{"error": "provider attestation failed: " + err.Error()})
@@ -143,6 +152,8 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 		"provider":        inferOut,
 		"provider_status": resp.StatusCode,
 		"egress_verified": enforceEgress,
+		// No attestation server confirmed the provider's quote (see above).
+		"quote_confirmed": false,
 	})
 }
 
