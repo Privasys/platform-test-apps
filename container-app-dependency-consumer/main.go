@@ -28,6 +28,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"enclave-os-mini/clients/go/ratls"
 
@@ -120,7 +121,7 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 		// the handshake must commit to the leaf key and this connection. Fails
 		// closed on a refused quote, a missing server, or a relayed or co-located
 		// quote that cannot commit to this TLS session.
-		qv, err := platformVerification(r.Context())
+		qv, err := platformVerification()
 		if err != nil {
 			writeJSON(w, 502, map[string]any{"error": "attestation servers: " + err.Error()})
 			return
@@ -192,17 +193,23 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 
 // The platform quote verification is built once and reused, so its bearer
 // cache is shared across calls; a failed setup is retried on the next call.
+// It is built under its own deadline, not a request's context, so a caller
+// hanging up mid-setup cannot fail it.
+const qvSetupTimeout = 30 * time.Second
+
 var (
 	qvMu sync.Mutex
 	qv   *ratls.QuoteVerification
 )
 
-func platformVerification(ctx context.Context) (ratls.QuoteVerification, error) {
+func platformVerification() (ratls.QuoteVerification, error) {
 	qvMu.Lock()
 	defer qvMu.Unlock()
 	if qv != nil {
 		return *qv, nil
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), qvSetupTimeout)
+	defer cancel()
 	v, err := ratls.PlatformVerification(ctx)
 	if err != nil {
 		return ratls.QuoteVerification{}, err
