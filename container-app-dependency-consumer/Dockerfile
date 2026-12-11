@@ -19,7 +19,11 @@ ENV PATH=/usr/local/go-ratls/bin:$PATH
 ENV GOTOOLCHAIN=local GOFLAGS=-mod=mod
 # Public RA-TLS SDK. Its module path (enclave-os-mini/clients/go) is a vanity
 # path, so it is consumed via a replace to the cloned tree rather than go get.
-RUN git clone --depth 1 https://github.com/Privasys/ra-tls-clients /ra-tls-clients
+# Pinned by commit (a tag can move): the platform quote verification
+# (ratls.PlatformVerification) and every-server-must-confirm.
+ARG RA_TLS_CLIENTS_REF=d9c0c7f59f11080b69c30931ad11cdc84aa2abf7
+RUN git clone https://github.com/Privasys/ra-tls-clients /ra-tls-clients \
+    && git -C /ra-tls-clients checkout "${RA_TLS_CLIENTS_REF}"
 WORKDIR /src
 COPY . /src
 RUN go mod edit -replace enclave-os-mini/clients/go=/ra-tls-clients/go

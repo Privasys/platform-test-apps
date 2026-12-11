@@ -13,15 +13,13 @@
 //  2. The dependency pin (depcheck): the peer must match the identity pinned for
 //     its app-id. An undeclared enclave is refused.
 //
-// NOT A VERIFYING CLIENT. No attestation server confirms the quote, so nothing
-// here establishes that it came from genuine TDX hardware, and the pin compares
-// values taken from an unconfirmed quote. A real client must have the Privasys
-// attestation server (and any others the caller adds) confirm every quote, and
-// refuse when one fails or is missing. This fixture only exercises the
-// dependency plumbing; do not copy its policy.
+// The quote is confirmed by the platform's attestation servers through
+// ratls.PlatformVerification (ra-tls-clients): Privasys's server always, plus
+// any the control plane adds; every one must confirm, else the call refuses.
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -29,6 +27,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"enclave-os-mini/clients/go/ratls"
 
@@ -116,13 +115,17 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 	leaf := certs[0]
 
 	if enforceEgress {
-		// (1) RA-TLS v2 binding only: the evidence obtained after the handshake
-		// must commit to the leaf key and this connection. Fails closed on a
-		// relayed or co-located quote that cannot commit to this TLS session.
-		// No QuoteVerification is set, so NO attestation server confirms the
-		// quote: this test fixture is not a verifying client (see the file
-		// comment) and reports quote_confirmed: false.
-		policy := &ratls.VerificationPolicy{TEE: ratls.TeeTypeTDX}
+		// (1) The quote, confirmed by the platform's attestation servers (every
+		// one must confirm), and RA-TLS v2 binding: the evidence obtained after
+		// the handshake must commit to the leaf key and this connection. Fails
+		// closed on a refused quote, a missing server, or a relayed or co-located
+		// quote that cannot commit to this TLS session.
+		qv, err := platformVerification(r.Context())
+		if err != nil {
+			writeJSON(w, 502, map[string]any{"error": "attestation servers: " + err.Error()})
+			return
+		}
+		policy := &ratls.VerificationPolicy{TEE: ratls.TeeTypeTDX, QuoteVerification: qv}
 		if _, err := client.VerifyCertificate(policy); err != nil {
 			writeJSON(w, 502, map[string]any{"error": "provider attestation failed: " + err.Error()})
 			return
@@ -152,8 +155,6 @@ func handleAsk(w http.ResponseWriter, r *http.Request) {
 		"provider":        inferOut,
 		"provider_status": resp.StatusCode,
 		"egress_verified": enforceEgress,
-		// No attestation server confirmed the provider's quote (see above).
-		"quote_confirmed": false,
 	})
 }
 
@@ -187,4 +188,25 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(payload)
+}
+
+// The platform quote verification is built once and reused, so its bearer
+// cache is shared across calls; a failed setup is retried on the next call.
+var (
+	qvMu sync.Mutex
+	qv   *ratls.QuoteVerification
+)
+
+func platformVerification(ctx context.Context) (ratls.QuoteVerification, error) {
+	qvMu.Lock()
+	defer qvMu.Unlock()
+	if qv != nil {
+		return *qv, nil
+	}
+	v, err := ratls.PlatformVerification(ctx)
+	if err != nil {
+		return ratls.QuoteVerification{}, err
+	}
+	qv = &v
+	return v, nil
 }

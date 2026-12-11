@@ -11,17 +11,14 @@ to a dependency enclave.
 
 1. Open an RA-TLS connection to the provider (`PROVIDER_URL`), challenge-bound.
 2. **Check** the provider two ways, both fail-closed:
-   - RA-TLS binding (challenge-bound quote + report-data): the certificate's key
-     and this session are what the quote commits to; and
+   - the quote, confirmed by the platform's attestation servers through
+     `ratls.PlatformVerification` (Privasys's server always, plus any the control
+     plane adds; every one must confirm), and the RA-TLS binding (challenge-bound
+     quote + report-data): the certificate's key and this session are what the
+     quote commits to; and
    - the **dependency pin** ([`depcheck`](depcheck/depcheck.go)): the provider must
      match the identity this app has pinned for its app-id. An undeclared enclave
      is refused.
-
-   **This fixture is not a verifying client.** No attestation server confirms the
-   provider's quote, so it does not establish genuine TDX hardware, and `/ask`
-   answers `"quote_confirmed": false`. A real client must have the Privasys
-   attestation server, plus any others it adds, confirm every quote, and refuse
-   when one fails or is missing. Do not copy this policy.
 3. Only then forward the prompt to the provider's `/infer`.
 
 ## The pinned set
