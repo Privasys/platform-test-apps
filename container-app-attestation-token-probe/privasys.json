@@ -1,0 +1,11 @@
+{
+    "tools": [
+        {
+            "name": "probe",
+            "description": "Fetch the attestation-server token through the control plane (ratls.PlatformVerification) and, with a target, verify that enclave's quote with it. Reports outcomes only, never the token.",
+            "endpoint": "/probe",
+            "method": "POST",
+            "inputSchema": { "type": "object", "properties": { "target": { "type": "string", "description": "An enclave host to verify (port 443), optional." } } }
+        }
+    ]
+}
