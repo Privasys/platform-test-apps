@@ -1,0 +1,17 @@
+{
+  "tools": [],
+  "resources": [
+    {
+      "kind": "app_storage",
+      "label": "Fixture holder folders",
+      "name": "holders",
+      "permissions": [
+        "read",
+        "write"
+      ],
+      "options": {
+        "unattended": false
+      }
+    }
+  ]
+}

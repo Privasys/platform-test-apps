@@ -12,6 +12,7 @@ on:
       - "container-app-dependency-consumer/**"
       - "container-app-wireguard-split/**"
       - "container-app-attestation-token-probe/**"
+      - "container-app-holders-fixture/**"
       - ".github/workflows/build-images.yml"
   workflow_dispatch:
 
@@ -31,6 +32,7 @@ jobs:
           - container-app-dependency-consumer
           - container-app-wireguard-split
           - container-app-attestation-token-probe
+          - container-app-holders-fixture
     steps:
       - uses: actions/checkout@v4
 
