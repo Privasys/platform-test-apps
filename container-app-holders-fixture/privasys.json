@@ -13,5 +13,9 @@
         "unattended": false
       }
     }
-  ]
+  ],
+  "network": {
+    "egress": "proxy-only",
+    "proxy_uid": 9400
+  }
 }
